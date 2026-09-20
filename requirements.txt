@@ -8,3 +8,4 @@ matplotlib
 seaborn
 osmnx
 jupyter
+python-dotenv
