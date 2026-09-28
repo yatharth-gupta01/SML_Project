@@ -1,0 +1,20 @@
+experiment,model,features,threshold_km,veg_f1,ind_f1,other_f1,macro_f1,note
+original_random_split,HGB,full (10),2.0,0.9619,0.9806,0.9505,0.9643,random 80/20 split — potential spatial leakage
+grouped_cv,RF,full (10),2.0,0.8617,0.9262,0.7385,0.8421,GroupKFold 5-fold on 0.1° blocks
+grouped_cv,HGB,full (10),2.0,0.865,0.925,0.7977,0.8626,GroupKFold 5-fold on 0.1° blocks
+grouped_cv_ablation,RF,"ablation (9, no dist)",2.0,0.8672,0.8592,0.2446,0.657,dist_to_osm_km removed
+grouped_cv_ablation,HGB,"ablation (9, no dist)",2.0,0.8241,0.87,0.2683,0.6541,dist_to_osm_km removed
+threshold_1.5km,HGB,full,1.5,,,,0.8907,veg=34213 ind=49438 other=10452
+threshold_1.5km,RF,full,1.5,,,,0.8963,veg=34213 ind=49438 other=10452
+threshold_1.5km,HGB,no_dist,1.5,,,,0.6738,veg=34213 ind=49438 other=10452
+threshold_1.5km,RF,no_dist,1.5,,,,0.6794,veg=34213 ind=49438 other=10452
+threshold_2.0km,HGB,full,2.0,,,,0.8626,veg=34213 ind=53559 other=6331
+threshold_2.0km,RF,full,2.0,,,,0.8421,veg=34213 ind=53559 other=6331
+threshold_2.0km,HGB,no_dist,2.0,,,,0.6541,veg=34213 ind=53559 other=6331
+threshold_2.0km,RF,no_dist,2.0,,,,0.657,veg=34213 ind=53559 other=6331
+threshold_3.0km,HGB,full,3.0,,,,0.8558,veg=34213 ind=56625 other=3265
+threshold_3.0km,RF,full,3.0,,,,0.7521,veg=34213 ind=56625 other=3265
+threshold_3.0km,HGB,no_dist,3.0,,,,0.691,veg=34213 ind=56625 other=3265
+threshold_3.0km,RF,no_dist,3.0,,,,0.6812,veg=34213 ind=56625 other=3265
+clustering,KMeans_k3,radiometric (3),,,,,,ARI=0.1869
+clustering,DBSCAN_eps0.5,radiometric (3),,,,,,ARI=0.0015  clusters=5  noise=256

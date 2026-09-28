@@ -9,3 +9,5 @@ seaborn
 osmnx
 jupyter
 python-dotenv
+scipy
+pyproj

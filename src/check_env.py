@@ -39,7 +39,7 @@ COL_W = 14  # column width for alignment
 
 def main() -> None:
     print("\n" + "=" * 45)
-    print("  🔬  Environment Check — NASA FIRMS Classifier")
+    print("  [ENV CHECK]  NASA FIRMS Classifier")
     print("=" * 45)
     print(f"  Python : {sys.version}")
     print("-" * 45)
@@ -49,17 +49,17 @@ def main() -> None:
     all_ok = True
     for display, import_name, version_attr in PACKAGES:
         version = get_version(import_name, version_attr)
-        status = "✓" if "NOT INSTALLED" not in version else "✗"
+        status = "OK" if "NOT INSTALLED" not in version else "XX"
         if "NOT INSTALLED" in version:
             all_ok = False
-        print(f"  {status} {display:<{COL_W}}  {version}")
+        print(f"  {status}  {display:<{COL_W}}  {version}")
 
     print("=" * 45)
     if all_ok:
-        print("  ✅  All packages imported successfully!")
+        print("  [PASS]  All packages imported successfully!")
     else:
-        print("  ❌  Some packages are missing. Run:")
-        print("       pip install -r requirements.txt")
+        print("  [FAIL]  Some packages are missing. Run:")
+        print("          pip install -r requirements.txt")
     print("=" * 45 + "\n")
 
 

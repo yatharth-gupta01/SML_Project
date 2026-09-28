@@ -1,0 +1,33 @@
+============================================================
+VALIDATION FINDINGS
+============================================================
+
+1. TOP-20 VALIDATION (merge bug fixed: Lat/Lon rounded to 2 dp)
+   2 of 20 most persistent locations are 'other_persistent'.
+   • Rank 12: (22.3669, 87.0175)  dist=2.781 km  nearest: RASHMI CEMENT LTD. (CEMENT DIVISION)
+   • Rank 16: (22.3626, 87.0177)  dist=3.262 km  nearest: RASHMI CEMENT LTD. (CEMENT DIVISION)
+   Remaining 18 are ≤ 2.0 km from a tagged OSM facility.
+
+2. GROUPED SPATIAL CV (full features, 0.1° blocks, 5-fold)
+   HGB macro-F1 = 0.8626   (original random-split was 0.9643)
+   Change: -0.1017
+   ⚠ Performance DROP after removing spatial leakage.
+
+3. ABLATION (without dist_to_osm_km)
+   HGB macro-F1 = 0.6541  (gap vs full: +0.2085)
+   vegetation_fire       full=0.8650  abl=0.8241  Δ=+0.0409
+   industrial            full=0.9250  abl=0.8700  Δ=+0.0550
+   other_persistent      full=0.7977  abl=0.2683  Δ=+0.5294
+   → dist_to_osm_km carries substantial signal.
+
+4. THRESHOLD SENSITIVITY
+   1.5 km  full      macro-F1=0.8907 ± 0.0169
+   1.5 km  no_dist   macro-F1=0.6738 ± 0.1233
+   2.0 km  full      macro-F1=0.8626 ± 0.0565
+   2.0 km  no_dist   macro-F1=0.6541 ± 0.0865
+   3.0 km  full      macro-F1=0.8558 ± 0.0259
+   3.0 km  no_dist   macro-F1=0.6910 ± 0.1172
+
+5. BASELINE CLUSTERING (radiometric features only: bright_ti4, bright_ti5, frp)
+   KMeans (k=3):  ARI = 0.1869
+   DBSCAN:        ARI = 0.0015, 5 clusters, 256 noise
