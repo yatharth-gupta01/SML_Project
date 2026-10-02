@@ -29,6 +29,9 @@ data/processed/
 # Logs
 *.log
 
+# Cache
+cache/
+
 # Build / dist
 dist/
 build/
