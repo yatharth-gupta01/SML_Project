@@ -142,7 +142,12 @@ plt.close()
 print(f"  Saved → {out}")
 
 print("Plot 2b — Spatial (folium HTML) …")
-m = folium.Map(location=[23.0, 86.2], zoom_start=8, tiles="CartoDB dark_matter")
+m = folium.Map(location=[23.0, 86.2], zoom_start=8, tiles="OpenStreetMap")
+folium.TileLayer(
+    tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attr="Esri",
+    name="Esri Satellite"
+).add_to(m)
 folium.Rectangle(
     bounds=[[21.8, 84.5], [24.3, 87.8]],
     color="#ffeb3b", weight=1.5, fill=False,
@@ -359,7 +364,12 @@ print(top20_display.to_string())
 top20_display.to_csv(OUTDIR / "05b_top20_persistent.csv")
 
 # Map the top-20 on a folium map
-m2 = folium.Map(location=[23.0, 86.2], zoom_start=8, tiles="CartoDB dark_matter")
+m2 = folium.Map(location=[23.0, 86.2], zoom_start=8, tiles="OpenStreetMap")
+folium.TileLayer(
+    tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attr="Esri",
+    name="Esri Satellite"
+).add_to(m2)
 for _, row in top20.iterrows():
     folium.CircleMarker(
         location=[row["lat_mean"], row["lon_mean"]],
@@ -379,6 +389,8 @@ for _, row in top20.iterrows():
 # All background points as heatmap
 HeatMap(df[["latitude", "longitude"]].values.tolist(),
         radius=4, blur=3, min_opacity=0.2).add_to(m2)
+folium.LayerControl().add_to(m2)
+m2.fit_bounds([[21.8, 84.5], [24.3, 87.8]])
 out_html2 = OUTDIR / "05c_persistence_map.html"
 m2.save(str(out_html2))
 print(f"  Saved → {out_html2}\n")

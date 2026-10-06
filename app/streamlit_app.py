@@ -118,7 +118,12 @@ with tab_map:
     else:
         ctr = [23.0, 86.5]
 
-    m = folium.Map(location=ctr, zoom_start=7, tiles="CartoDB positron")
+    m = folium.Map(location=ctr, zoom_start=7, tiles="OpenStreetMap")
+    folium.TileLayer(
+        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        attr="Esri",
+        name="Esri Satellite",
+    ).add_to(m)
 
     for _, r in sample.iterrows():
         c = COLORS.get(r["predicted_class"], "#999")
@@ -140,15 +145,24 @@ with tab_map:
             ),
         ).add_to(m)
 
-    # Legend overlay
+    if len(sample) > 0:
+        m.fit_bounds([
+            [sample["latitude"].min(), sample["longitude"].min()],
+            [sample["latitude"].max(), sample["longitude"].max()],
+        ])
+
+    folium.LayerControl(collapsed=True).add_to(m)
+
+    # Legend overlay (explicit dark text on white background)
     m.get_root().html.add_child(folium.Element(
         '<div style="position:fixed;bottom:30px;left:30px;z-index:9999;'
-        "background:white;padding:8px 12px;border-radius:5px;"
-        'border:1px solid #ccc;font-size:13px">'
-        "<b>Predicted class</b><br>"
-        '<span style="color:#1565C0">●</span> Industrial<br>'
-        '<span style="color:#7B1FA2">●</span> Other Persistent<br>'
-        '<span style="color:#FF6F00">●</span> Vegetation Fire</div>'
+        'background:white;padding:10px 14px;border-radius:6px;'
+        'border:1px solid #ccc;font-size:13px;color:#111;line-height:1.6;'
+        'box-shadow:0 2px 6px rgba(0,0,0,0.25);">'
+        '<b style="color:#111;">Predicted class</b><br>'
+        '<span style="color:#1565C0;">●</span> <span style="color:#111;">Industrial</span><br>'
+        '<span style="color:#7B1FA2;">●</span> <span style="color:#111;">Other Persistent</span><br>'
+        '<span style="color:#FF6F00;">●</span> <span style="color:#111;">Vegetation Fire</span></div>'
     ))
 
     st_folium(m, width=None, height=560, returned_objects=[])

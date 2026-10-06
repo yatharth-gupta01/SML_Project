@@ -43,8 +43,12 @@ m = folium.Map(
     tiles="OpenStreetMap",   # free tiles, no API key needed
     prefer_canvas=True,
 )
-# Dark overlay option
-folium.TileLayer("CartoDB positron", name="CartoDB Positron").add_to(m)
+# Esri Satellite imagery option
+folium.TileLayer(
+    tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attr="Esri",
+    name="Esri Satellite",
+).add_to(m)
 
 # Study bounding box
 folium.Rectangle(
@@ -52,6 +56,8 @@ folium.Rectangle(
     color="#ffeb3b", weight=1.5, fill=False,
     tooltip="Study area bounding box",
 ).add_to(m)
+
+m.fit_bounds([[21.8, 84.5], [24.3, 87.8]])
 
 # ── Layer 1: Background heatmap (FRP-weighted) — all detections ───────────────
 HeatMap(
