@@ -14,6 +14,7 @@ import numpy as np
 import folium
 from streamlit_folium import st_folium
 import plotly.graph_objects as go
+import pydeck as pdk
 import joblib
 from pathlib import Path
 
@@ -32,6 +33,11 @@ COLORS = {
     "vegetation_fire": "#FF6F00",
     "industrial":      "#1565C0",
     "other_persistent": "#7B1FA2",
+}
+PYDECK_COLORS = {
+    "industrial":       [21, 101, 192, 220],
+    "other_persistent": [123, 31, 162, 220],
+    "vegetation_fire":  [255, 111, 0, 220],
 }
 
 PRESETS = {
@@ -83,6 +89,9 @@ def load_classified():
     df = pd.read_csv(ROOT / "data" / "processed" / "firms_with_osm_features.csv")
     df["acq_date"] = pd.to_datetime(df["acq_date"])
     df["month"] = df["acq_date"].dt.month
+    if "lat_r" not in df.columns:
+        df["lat_r"] = df["latitude"].round(2)
+        df["lon_r"] = df["longitude"].round(2)
     mdl = joblib.load(ROOT / "outputs" / "06_hist_gb_model.pkl")
     X = df[FEATURES].fillna(0)
     df["predicted_class"] = [CLASS_MAP[p] for p in mdl.predict(X)]
@@ -128,7 +137,7 @@ with st.sidebar:
     all_confs = sorted(df["confidence"].dropna().unique().tolist())
     conf_sel = st.multiselect("Confidence Level", all_confs, default=all_confs)
     st.divider()
-    st.caption("Active Filters apply to the **Map** tab view.")
+    st.caption("Active Filters apply to the **Map** and **3D View** tabs.")
 
 mask = (
     df["predicted_class"].isin(cls_sel)
@@ -139,8 +148,8 @@ mask = (
 dff = df[mask]
 
 # ─── Main Tabs ──────────────────────────────────────────────────────
-tab_map, tab_summary, tab_eval, tab_predict, tab_download = st.tabs(
-    ["🗺️ Map", "📊 Summary", "🤖 Evaluation", "🔍 Predict", "📥 Download"]
+tab_map, tab_3d, tab_summary, tab_eval, tab_predict, tab_download = st.tabs(
+    ["🗺️ Map", "🌐 3D View", "📊 Summary", "🤖 Evaluation", "🔍 Predict", "📥 Download"]
 )
 
 
@@ -213,6 +222,140 @@ with tab_map:
     ))
 
     st_folium(m, width=None, height=650, returned_objects=[], key="main_map")
+
+
+# ═════════════════════════════════════════════════════════════════════
+#  TAB 3D VIEW (PYDECK)
+# ═════════════════════════════════════════════════════════════════════
+with tab_3d:
+    st.subheader("3D Cell Persistence Map")
+    st.caption("Column height = number of days with detections in 2025")
+
+    col_leg, col_tile = st.columns([3, 1])
+    with col_leg:
+        st.markdown("""
+        <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 8px; font-size: 13px;">
+            <span style="color: #94A3B8; font-weight: 600;">Dominant Class:</span>
+            <span><span style="color:#1565C0;">●</span> Industrial</span>
+            <span><span style="color:#7B1FA2;">●</span> Other Persistent</span>
+            <span><span style="color:#FF6F00;">●</span> Vegetation Fire</span>
+        </div>
+        """, unsafe_allow_html=True)
+    with col_tile:
+        basemap_choice = st.selectbox(
+            "Basemap Layer",
+            ["Esri Satellite", "OpenStreetMap"],
+            index=0,
+            label_visibility="collapsed",
+        )
+
+    if len(dff) == 0:
+        st.warning("No detections match the current filter selection.")
+    else:
+        # Aggregate detections into 0.01 degree cells (~1.1 km)
+        class_counts = (
+            dff.groupby(["lat_r", "lon_r", "predicted_class"])
+            .size()
+            .reset_index(name="count")
+        )
+        dom_class = class_counts.sort_values("count", ascending=False).drop_duplicates(["lat_r", "lon_r"])
+
+        cell_stats = (
+            dff.groupby(["lat_r", "lon_r"])
+            .agg(
+                lat=("latitude", "mean"),
+                lon=("longitude", "mean"),
+                days_detected=("cell_n_dates", "first"),
+                mean_frp=("frp", "mean"),
+                dist_to_osm=("dist_to_osm_km", "first"),
+            )
+            .reset_index()
+        )
+
+        df_3d = pd.merge(
+            cell_stats,
+            dom_class[["lat_r", "lon_r", "predicted_class"]],
+            on=["lat_r", "lon_r"],
+        )
+
+        # Formatted columns for pydeck tooltip and styling
+        df_3d["color"] = df_3d["predicted_class"].map(PYDECK_COLORS)
+        df_3d["class_label"] = df_3d["predicted_class"].str.replace("_", " ").str.title()
+        df_3d["lat_str"] = df_3d["lat"].round(4).astype(str)
+        df_3d["lon_str"] = df_3d["lon"].round(4).astype(str)
+        df_3d["mean_frp_str"] = df_3d["mean_frp"].round(1).astype(str)
+        df_3d["dist_osm_str"] = df_3d["dist_to_osm"].round(2).astype(str)
+
+        st.markdown(
+            f"Aggregated into **{len(df_3d):,}** spatial cells (0.01° grid, ~1.1 km resolution). "
+            f"Tilt, rotate (Ctrl + Drag), and hover over columns for details."
+        )
+
+        tile_url = (
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+            if basemap_choice == "Esri Satellite"
+            else "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        )
+
+        tile_layer = pdk.Layer(
+            "TileLayer",
+            data=tile_url,
+            min_zoom=0,
+            max_zoom=19,
+            tile_size=256,
+        )
+
+        column_layer = pdk.Layer(
+            "ColumnLayer",
+            data=df_3d,
+            get_position=["lon", "lat"],
+            get_elevation="days_detected",
+            elevation_scale=80,
+            radius=450,
+            get_fill_color="color",
+            pickable=True,
+            auto_highlight=True,
+            extruded=True,
+        )
+
+        center_lat = float(df_3d["lat"].mean())
+        center_lon = float(df_3d["lon"].mean())
+
+        view_state = pdk.ViewState(
+            latitude=center_lat,
+            longitude=center_lon,
+            zoom=7.5,
+            pitch=50,
+            bearing=15,
+        )
+
+        deck = pdk.Deck(
+            layers=[tile_layer, column_layer],
+            initial_view_state=view_state,
+            map_style=None,
+            tooltip={
+                "html": """
+                <div style="font-family: sans-serif; line-height: 1.5;">
+                    <b style="font-size: 14px;">{class_label}</b><br/>
+                    <b>Location:</b> {lat_str}°N, {lon_str}°E<br/>
+                    <b>Days Detected:</b> {days_detected}<br/>
+                    <b>Mean FRP:</b> {mean_frp_str} MW<br/>
+                    <b>Dist to OSM:</b> {dist_osm_str} km
+                </div>
+                """,
+                "style": {
+                    "backgroundColor": "rgba(10, 17, 40, 0.95)",
+                    "color": "#FFFFFF",
+                    "fontSize": "12px",
+                    "padding": "10px 14px",
+                    "borderRadius": "6px",
+                    "border": "1px solid #1E293B",
+                    "boxShadow": "0 2px 8px rgba(0,0,0,0.4)",
+                },
+            },
+        )
+
+        st.pydeck_chart(deck, width="stretch", height=650)
 
 
 # ═════════════════════════════════════════════════════════════════════
