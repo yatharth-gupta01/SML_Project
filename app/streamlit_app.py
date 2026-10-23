@@ -1,12 +1,18 @@
 # -*- coding: utf-8 -*-
 """
-Industrial Thermal Source Classifier — Ops Dashboard
-====================================================
-NASA FIRMS × OpenStreetMap · JH–OD–WB Industrial Belt · 2025
+Industrial Thermal Source Classifier — Ops Command Center
+=========================================================
+NASA FIRMS × OpenStreetMap · Eastern Industrial Belt · 2025
 
-Glassmorphic dark operations interface with spatial telemetry,
-pydeck 3D persistence pillars, grouped spatial validation metrics,
-and single-point inference.
+Futuristic industrial fleet operations dashboard inspired by maritime & offshore
+telemetry command systems:
+- Atmospheric dark glassmorphic control architecture
+- Floating top telemetry status capsule & live operational pill
+- Real-time satellite orbit tracking & coordinate readouts
+- High-priority persistent hotspot asset monitoring cards with segmented LED bars
+- 2D Folium GIS Radar & 3D Pydeck Persistence Pillars
+- Grouped spatial cross-validation metrics & feature ablation diagnostics
+- Single-point telemetry inference engine with pre-calibrated scenario presets
 """
 
 import streamlit as st
@@ -31,22 +37,22 @@ FEATURES = [
 
 CLASS_MAP = {0: "vegetation_fire", 1: "industrial", 2: "other_persistent"}
 CLASS_LABELS = {
-    "industrial": "Industrial",
-    "other_persistent": "Other Persistent",
-    "vegetation_fire": "Vegetation Fire",
+    "industrial": "Industrial Facility",
+    "other_persistent": "Other Persistent (e.g. Coal Seam)",
+    "vegetation_fire": "Vegetation / Seasonal Fire",
 }
 
-# Design system class colours
+# Design system color palette (Ops Command Aesthetics)
 COLORS = {
-    "industrial":       "#46D6C8",  # Teal
-    "other_persistent": "#FFC46B",  # Amber
-    "vegetation_fire":  "#FF7F3B",  # Orange
+    "industrial":       "#00F5A0",  # Neon Mint / Emerald
+    "other_persistent": "#FFC46B",  # Amber Gold
+    "vegetation_fire":  "#FF7F3B",  # Flame Orange / Coral
 }
 
 PYDECK_COLORS = {
-    "industrial":       [70, 214, 200, 220],
-    "other_persistent": [255, 196, 107, 220],
-    "vegetation_fire":  [255, 127, 59, 220],
+    "industrial":       [0, 245, 160, 230],
+    "other_persistent": [255, 196, 107, 230],
+    "vegetation_fire":  [255, 127, 59, 230],
 }
 
 PRESETS = {
@@ -88,7 +94,7 @@ PRESETS = {
     },
 }
 
-MAX_MAP_PTS = 2_000  # Subsample ceiling for interactive rendering
+MAX_MAP_PTS = 2_000  # Subsample ceiling for responsive map rendering
 
 
 # ─── Cached Loaders ──────────────────────────────────────────────────
@@ -122,26 +128,48 @@ def get_model():
     return joblib.load(ROOT / "outputs" / "06_hist_gb_model.pkl")
 
 
-# ─── Page Setup & Glassmorphic Design System ─────────────────────────
+# ─── Helper: Segmented Progress Bar (Direct visual match to mockups) ─
+def render_segmented_bar(percentage: float, color: str = "#00F5A0", total_segments: int = 12) -> str:
+    """Renders a high-tech segmented LED battery/progress bar as seen in the mockups."""
+    active_count = max(1, min(total_segments, int(round((percentage / 100.0) * total_segments))))
+    segments_html = []
+    for i in range(total_segments):
+        if i < active_count:
+            segments_html.append(
+                f'<span style="display:inline-block; width:6px; height:12px; border-radius:2px; '
+                f'background:{color}; box-shadow:0 0 8px {color}; margin-right:3px;"></span>'
+            )
+        else:
+            segments_html.append(
+                '<span style="display:inline-block; width:6px; height:12px; border-radius:2px; '
+                'background:rgba(255,255,255,0.12); margin-right:3px;"></span>'
+            )
+    return f'<div style="display:inline-flex; align-items:center; margin-top:4px;">{"".join(segments_html)}</div>'
+
+
+# ─── Page Setup & Futuristic Ops Styling ─────────────────────────────
 st.set_page_config(
-    page_title="Industrial Thermal Source Classifier",
+    page_title="Thermal Ops Command — FIRMS × OSM",
     page_icon="🛰️",
     layout="wide"
 )
 
-# Inject Google Fonts & Glassmorphic CSS
+# Inject Google Fonts & Cinematic Ops Dashboard CSS
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700&family=Orbitron:wght@500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700&family=Orbitron:wght@500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
-/* Base Styles */
+/* Main App Canvas Background with atmospheric dark vignette */
+.stApp {
+    background: radial-gradient(ellipse at 50% 0%, #0d1e33 0%, #060e18 45%, #020509 100%) !important;
+    background-attachment: fixed !important;
+    color: #FFFFFF !important;
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
 html, body, [class*="css"], [class*="st-"] {
     font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
     color: #FFFFFF;
-}
-
-.stApp {
-    background-color: #04070A !important;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -155,134 +183,319 @@ h1, h2, h3, h4, h5, h6 {
     font-weight: 700;
 }
 
+.mono-tag {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 11px;
+}
+
 /* Hide Streamlit default chrome */
 #MainMenu {visibility: hidden;}
 footer {visibility: hidden;}
 .stDeployButton {display: none;}
 header {background: transparent !important;}
 
-/* Glassmorphism Containers */
-.glass-panel {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 18px;
-    padding: 18px 22px;
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+/* Glassmorphism Containers (Direct match to mockups) */
+.ops-glass {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.015) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 20px;
+    padding: 20px 24px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
 }
 
-.kpi-card {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+.ops-card {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.015) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 18px;
     padding: 16px 20px;
-    box-shadow: 0 8px 28px 0 rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    transition: transform 0.2s ease, border-color 0.2s ease;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
-.kpi-card:hover {
-    transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, 0.16);
+.ops-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(255, 255, 255, 0.20);
+    box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
-.top5-item {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+/* Asset Card (inspired by Critical Equipment Health in mockups) */
+.asset-item {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0.01) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 14px;
-    padding: 12px 14px;
-    margin-bottom: 10px;
-    transition: background 0.2s ease, border-color 0.2s ease;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    transition: all 0.2s ease;
 }
-.top5-item:hover {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.14);
+.asset-item:hover {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.02) 100%);
+    border-color: rgba(0, 245, 160, 0.35);
+    transform: translateX(3px);
 }
 
-/* Status Badges */
-.badge-industrial {
-    background: rgba(70, 214, 200, 0.14);
-    color: #46D6C8;
-    border: 1px solid rgba(70, 214, 200, 0.35);
-    padding: 3px 10px;
-    border-radius: 12px;
+/* Floating Capsule Pill */
+.telemetry-pill {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #E2E8F0;
+    backdrop-filter: blur(10px);
+}
+
+/* Pulsing Status Dot */
+.pulse-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #00F5A0;
+    box-shadow: 0 0 10px #00F5A0;
+    animation: pulse 1.8s infinite;
+}
+@keyframes pulse {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 245, 160, 0.7); }
+    70% { transform: scale(1.15); box-shadow: 0 0 0 8px rgba(0, 245, 160, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 245, 160, 0); }
+}
+
+/* High-Contrast Status Badges */
+.badge-operational {
+    background: rgba(0, 245, 160, 0.15);
+    color: #00F5A0;
+    border: 1px solid rgba(0, 245, 160, 0.45);
+    padding: 4px 12px;
+    border-radius: 9999px;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
     font-family: 'Exo 2', sans-serif;
     letter-spacing: 0.5px;
-    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.badge-industrial {
+    background: rgba(0, 245, 160, 0.12);
+    color: #00F5A0;
+    border: 1px solid rgba(0, 245, 160, 0.40);
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: 'Exo 2', sans-serif;
+    letter-spacing: 0.5px;
 }
 .badge-other {
-    background: rgba(255, 196, 107, 0.14);
+    background: rgba(255, 196, 107, 0.12);
     color: #FFC46B;
-    border: 1px solid rgba(255, 196, 107, 0.35);
+    border: 1px solid rgba(255, 196, 107, 0.40);
     padding: 3px 10px;
-    border-radius: 12px;
+    border-radius: 9999px;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
     font-family: 'Exo 2', sans-serif;
     letter-spacing: 0.5px;
-    text-transform: uppercase;
 }
 .badge-veg {
-    background: rgba(255, 127, 59, 0.14);
+    background: rgba(255, 127, 59, 0.12);
     color: #FF7F3B;
-    border: 1px solid rgba(255, 127, 59, 0.35);
+    border: 1px solid rgba(255, 127, 59, 0.40);
     padding: 3px 10px;
-    border-radius: 12px;
+    border-radius: 9999px;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
     font-family: 'Exo 2', sans-serif;
     letter-spacing: 0.5px;
-    text-transform: uppercase;
 }
 </style>
 """, unsafe_allow_html=True)
 
+# ─── Load Core Datasets ──────────────────────────────────────────────
 df = load_classified()
 model = get_model()
 summary = load_summary()
+top20 = load_top20()
 
-# ─── 1. Header Bar ───────────────────────────────────────────────────
+# Dynamic metrics from outputs/07_summary.csv
+try:
+    hgb_grouped = summary.loc[
+        (summary["experiment"] == "grouped_cv") & (summary["model"] == "HGB"), "macro_f1"
+    ].values[0]
+    hgb_ablation = summary.loc[
+        (summary["experiment"] == "grouped_cv_ablation") & (summary["model"] == "HGB"), "macro_f1"
+    ].values[0]
+except Exception:
+    hgb_grouped = 0.8626
+    hgb_ablation = 0.6541
+
+f1_gap = hgb_grouped - hgb_ablation
 n_detections_str = f"{len(df):,}"
+
+
+# ═════════════════════════════════════════════════════════════════════
+#  TOP COMMAND & TELEMETRY STRIP (Matching SkyLift & AtlanticX)
+# ═════════════════════════════════════════════════════════════════════
 st.markdown(f"""
-<div class="glass-panel" style="margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
-    <div>
-        <div style="display: flex; align-items: center; gap: 12px;">
-            <span style="font-size: 26px;">🛰️</span>
-            <span style="margin: 0; font-size: 24px; font-weight: 800; color: #FFFFFF; font-family: 'Exo 2', sans-serif; letter-spacing: 0.5px;">
-                INDUSTRIAL THERMAL SOURCE CLASSIFIER
-            </span>
+<div class="ops-glass" style="margin-bottom: 20px; padding: 14px 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+    <!-- Brand / System Title -->
+    <div style="display: flex; align-items: center; gap: 14px;">
+        <div style="width: 38px; height: 38px; border-radius: 12px; background: rgba(0, 245, 160, 0.15); border: 1px solid rgba(0, 245, 160, 0.4); display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 0 16px rgba(0, 245, 160, 0.3);">
+            🛰️
         </div>
-        <div style="margin: 4px 0 0 38px; color: #94A3B8; font-size: 13px;">
-            NASA FIRMS + OpenStreetMap &nbsp;|&nbsp; Jharkhand–Odisha–West Bengal &nbsp;|&nbsp; 2025
+        <div>
+            <div style="font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: 19px; letter-spacing: 1px; color: #FFFFFF;">
+                THERMAL OPS <span style="color: #00F5A0; font-weight: 400; font-size: 14px; margin-left: 6px;">VIIRS × OSM</span>
+            </div>
+            <div style="font-size: 11px; color: #94A3B8; font-family: 'JetBrains Mono', monospace;">
+                JH–OD–WB CORRIDOR &nbsp;|&nbsp; 2025 TELEMETRY FEED
+            </div>
         </div>
     </div>
-    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-        <span style="background: rgba(70, 214, 200, 0.12); color: #46D6C8; border: 1px solid rgba(70, 214, 200, 0.35); padding: 5px 13px; border-radius: 20px; font-size: 11px; font-weight: 700; font-family: 'Orbitron', monospace; letter-spacing: 0.5px;">
-            {n_detections_str} DETECTIONS
+
+    <!-- Status Pills (Center) -->
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <div class="telemetry-pill">
+            <span style="color: #00F5A0;">●</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px;">VIIRS 375m I-Band · SNPP & NOAA-20</span>
+        </div>
+        <div class="telemetry-pill">
+            <span>📍</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px;">21.5°N–25.5°N, 83.5°E–88.0°E</span>
+        </div>
+        <div class="telemetry-pill">
+            <span>📡</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px;">Annual Detections: {n_detections_str}</span>
+        </div>
+    </div>
+
+    <!-- Operator Profile & Live Status (Right) -->
+    <div style="display: flex; gap: 10px; align-items: center;">
+        <span class="badge-operational">
+            <span class="pulse-dot"></span>
+            SYSTEM OPERATIONAL
         </span>
-        <span style="background: rgba(255, 196, 107, 0.12); color: #FFC46B; border: 1px solid rgba(255, 196, 107, 0.35); padding: 5px 13px; border-radius: 20px; font-size: 11px; font-weight: 700; font-family: 'Orbitron', monospace; letter-spacing: 0.5px;">
-            VIIRS 375 m
-        </span>
-        <span style="background: rgba(255, 255, 255, 0.06); color: #E2E8F0; border: 1px solid rgba(255, 255, 255, 0.12); padding: 5px 13px; border-radius: 20px; font-size: 11px; font-weight: 600; font-family: 'Exo 2', sans-serif;">
-            JH–OD–WB BELT
-        </span>
+        <div class="telemetry-pill" style="border-color: rgba(255,255,255,0.18);">
+            <span style="width: 22px; height: 22px; border-radius: 50%; background: #1E293B; display: inline-flex; align-items: center; justify-content: center; font-size: 11px;">👨‍💻</span>
+            <span style="font-size: 12px; font-weight: 600;">GIS Operator</span>
+        </div>
     </div>
 </div>
 """, unsafe_allow_html=True)
 
-# ─── Sidebar Filters ─────────────────────────────────────────────────
+
+# ═════════════════════════════════════════════════════════════════════
+#  HERO MISSION BANNER (Matching Alpha Field & Aurora Sea)
+# ═════════════════════════════════════════════════════════════════════
+counts = df["predicted_class"].value_counts()
+n_total = len(df)
+ind_count = counts.get("industrial", 0)
+other_count = counts.get("other_persistent", 0)
+veg_count = counts.get("vegetation_fire", 0)
+
+ind_pct = (ind_count / n_total) * 100
+other_pct = (other_count / n_total) * 100
+veg_pct = (veg_count / n_total) * 100
+
+st.markdown(f"""
+<div class="ops-glass" style="margin-bottom: 22px; position: relative; overflow: hidden;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span class="badge-operational" style="font-size: 10px; padding: 2px 8px;">SECTOR A · ACTIVE</span>
+                <span style="color: #64748B; font-size: 12px; font-family: 'JetBrains Mono', monospace;">MISSION ID: VIIRS-OSM-2025</span>
+            </div>
+            <h1 style="font-size: 32px; font-weight: 900; margin: 8px 0 4px 0; letter-spacing: 0.5px;">
+                Jharkhand–Odisha–West Bengal Corridor
+            </h1>
+            <div style="color: #94A3B8; font-size: 14px; max-width: 720px; line-height: 1.5;">
+                Thermal hotspot ground-truthing and emitter classification combining VIIRS 375m active fire telemetry
+                with OpenStreetMap heavy industrial spatial infrastructure.
+            </div>
+        </div>
+
+        <!-- Metric Capsules (Right) -->
+        <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+            <div style="text-align: right; border-right: 1px solid rgba(255,255,255,0.1); padding-right: 16px;">
+                <div style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-family: 'JetBrains Mono', monospace;">TOTAL EVENTS</div>
+                <div class="orbitron-num" style="color: #FFFFFF; font-size: 26px; font-weight: 800;">{n_detections_str}</div>
+                <div style="color: #00F5A0; font-size: 11px;">100% VIIRS I-Band</div>
+            </div>
+            <div style="text-align: right; border-right: 1px solid rgba(255,255,255,0.1); padding-right: 16px;">
+                <div style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-family: 'JetBrains Mono', monospace;">GRID CELLS (0.01°)</div>
+                <div class="orbitron-num" style="color: #00F5A0; font-size: 26px; font-weight: 800;">{len(df[['lat_r', 'lon_r']].drop_duplicates()):,}</div>
+                <div style="color: #94A3B8; font-size: 11px;">~1.1 km Resolution</div>
+            </div>
+            <div style="text-align: right;">
+                <div style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-family: 'JetBrains Mono', monospace;">GROUPED CV F1</div>
+                <div class="orbitron-num" style="color: #00F5A0; font-size: 26px; font-weight: 800;">{hgb_grouped:.2f}</div>
+                <div style="color: #00F5A0; font-size: 11px;">5-Fold Leak-Free</div>
+            </div>
+        </div>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+
+# ═════════════════════════════════════════════════════════════════════
+#  SIDEBAR / CONTROL DOCK
+# ═════════════════════════════════════════════════════════════════════
 with st.sidebar:
-    st.markdown("### 🎛️ Telemetry Filters")
-    cls_sel = st.multiselect("Source Class", list(COLORS), default=list(COLORS), format_func=lambda c: CLASS_LABELS.get(c, c))
-    month_range = st.slider("Acquisition Month", 1, 12, (1, 12))
-    dn_sel = st.multiselect("Day / Night Pass", ["D", "N"], default=["D", "N"], format_func=lambda x: "Day Pass (D)" if x == "D" else "Night Pass (N)")
+    st.markdown("""
+    <div style="padding: 10px 0 16px 0; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 16px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 20px;">🎛️</span>
+            <span style="font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: 17px; letter-spacing: 0.5px;">
+                TELEMETRY FILTERS
+            </span>
+        </div>
+        <div style="color: #64748B; font-size: 11px; margin-top: 3px; font-family: 'JetBrains Mono', monospace;">
+            FILTER ACTIVE CORRIDOR SENSORS
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    cls_sel = st.multiselect(
+        "Source Classification",
+        list(COLORS),
+        default=list(COLORS),
+        format_func=lambda c: CLASS_LABELS.get(c, c),
+    )
+    month_range = st.slider("Observation Month (2025)", 1, 12, (1, 12))
+    dn_sel = st.multiselect(
+        "Day / Night Pass",
+        ["D", "N"],
+        default=["D", "N"],
+        format_func=lambda x: "☀️ Daytime Pass (D)" if x == "D" else "🌙 Nighttime Pass (N)",
+    )
     all_confs = sorted(df["confidence"].dropna().unique().tolist())
     conf_sel = st.multiselect("Detection Confidence", all_confs, default=all_confs)
-    st.divider()
-    st.caption("Filters update the **Overview**, **3D View**, and **Summary** maps in real time.")
+
+    st.markdown("""
+    <div class="ops-card" style="margin-top: 24px; padding: 14px;">
+        <div style="color: #94A3B8; font-size: 11px; font-weight: 700; text-transform: uppercase; font-family: 'JetBrains Mono', monospace;">
+            MODEL ENGINE STATUS
+        </div>
+        <div style="margin-top: 8px; display: flex; justify-content: space-between; font-size: 12px;">
+            <span style="color: #94A3B8;">Algorithm</span>
+            <span style="color: #00F5A0; font-weight: 600;">HistGradientBoosting</span>
+        </div>
+        <div style="margin-top: 6px; display: flex; justify-content: space-between; font-size: 12px;">
+            <span style="color: #94A3B8;">Spatial Split</span>
+            <span style="color: #FFFFFF; font-weight: 600;">0.1° Grouped Blocks</span>
+        </div>
+        <div style="margin-top: 6px; display: flex; justify-content: space-between; font-size: 12px;">
+            <span style="color: #94A3B8;">Proximity Radius</span>
+            <span style="color: #FFC46B; font-weight: 600;">2.0 km OSM Centroid</span>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
 mask = (
     df["predicted_class"].isin(cls_sel)
@@ -292,526 +505,443 @@ mask = (
 )
 dff = df[mask]
 
-# ─── Main Tabs ───────────────────────────────────────────────────────
+
+# ═════════════════════════════════════════════════════════════════════
+#  MAIN OPERATIONS TABS
+# ═════════════════════════════════════════════════════════════════════
 tab_overview, tab_3d, tab_summary, tab_eval, tab_predict, tab_download = st.tabs(
-    ["🛰️ Overview", "🌐 3D View", "📊 Summary", "🤖 Evaluation", "🔍 Predict", "📥 Download"]
+    ["🛰️ Operations Overview", "🌐 3D Persistence Radar", "📊 Hotspot Inventory", "🤖 Model Diagnostics", "🔍 Point Inference", "📥 Telemetry Export"]
 )
 
 
 # ═════════════════════════════════════════════════════════════════════
-#  TAB 1 — OVERVIEW (GLASS OPS DASHBOARD)
+#  TAB 1 — OPERATIONS OVERVIEW (MATCHING OFFSHORE RIG / FLEET DESIGN)
 # ═════════════════════════════════════════════════════════════════════
 with tab_overview:
-    counts = df["predicted_class"].value_counts()
-    n_total = len(df)
+    # ─── Live Status Telemetry Cards (Direct match to Image 3 & 4) ───
+    st.markdown("""
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <div style="font-family: 'Exo 2', sans-serif; font-size: 16px; font-weight: 800; letter-spacing: 0.5px; color: #FFFFFF;">
+            LIVE TELEMETRY STATUS
+        </div>
+        <div style="font-size: 12px; color: #64748B; font-family: 'JetBrains Mono', monospace;">
+            ANNUAL CYCLE AGGREGATION
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
-    ind_count = counts.get("industrial", 0)
-    other_count = counts.get("other_persistent", 0)
-    veg_count = counts.get("vegetation_fire", 0)
-
-    ind_pct = (ind_count / n_total) * 100
-    other_pct = (other_count / n_total) * 100
-    veg_pct = (veg_count / n_total) * 100
-
-    # Dynamic metrics from outputs/07_summary.csv
-    try:
-        hgb_grouped = summary.loc[
-            (summary["experiment"] == "grouped_cv") & (summary["model"] == "HGB"), "macro_f1"
-        ].values[0]
-        hgb_ablation = summary.loc[
-            (summary["experiment"] == "grouped_cv_ablation") & (summary["model"] == "HGB"), "macro_f1"
-        ].values[0]
-    except Exception:
-        hgb_grouped = 0.8626
-        hgb_ablation = 0.6541
-
-    # Row of 5 KPI Glass Cards
     k1, k2, k3, k4, k5 = st.columns(5)
     with k1:
         st.markdown(f"""
-        <div class="kpi-card" style="border-top: 3px solid #46D6C8;">
-            <div style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">INDUSTRIAL</div>
-            <div class="orbitron-num" style="color: #46D6C8; font-size: 24px; margin: 6px 0;">{ind_count:,}</div>
-            <div style="color: #94A3B8; font-size: 12px;">{ind_pct:.1f}% of total</div>
+        <div class="ops-card" style="border-top: 3px solid #00F5A0;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700; font-family: 'JetBrains Mono', monospace;">INDUSTRIAL</span>
+                <span class="badge-industrial" style="padding: 2px 7px; font-size: 10px;">{ind_pct:.1f}%</span>
+            </div>
+            <div class="orbitron-num" style="color: #00F5A0; font-size: 26px; margin: 8px 0 4px 0;">{ind_count:,}</div>
+            <div style="color: #64748B; font-size: 11px;">≤ 2.0 km OSM facility</div>
+            {render_segmented_bar(ind_pct * 15, '#00F5A0')}
         </div>
         """, unsafe_allow_html=True)
 
     with k2:
         st.markdown(f"""
-        <div class="kpi-card" style="border-top: 3px solid #FFC46B;">
-            <div style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">OTHER PERSISTENT</div>
-            <div class="orbitron-num" style="color: #FFC46B; font-size: 24px; margin: 6px 0;">{other_count:,}</div>
-            <div style="color: #94A3B8; font-size: 12px;">{other_pct:.1f}% of total</div>
+        <div class="ops-card" style="border-top: 3px solid #FFC46B;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700; font-family: 'JetBrains Mono', monospace;">OTHER PERSISTENT</span>
+                <span class="badge-other" style="padding: 2px 7px; font-size: 10px;">{other_pct:.1f}%</span>
+            </div>
+            <div class="orbitron-num" style="color: #FFC46B; font-size: 26px; margin: 8px 0 4px 0;">{other_count:,}</div>
+            <div style="color: #64748B; font-size: 11px;">> 2.0 km OSM (Coal Seams)</div>
+            {render_segmented_bar(other_pct * 15, '#FFC46B')}
         </div>
         """, unsafe_allow_html=True)
 
     with k3:
         st.markdown(f"""
-        <div class="kpi-card" style="border-top: 3px solid #FF7F3B;">
-            <div style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">VEGETATION FIRE</div>
-            <div class="orbitron-num" style="color: #FF7F3B; font-size: 24px; margin: 6px 0;">{veg_count:,}</div>
-            <div style="color: #94A3B8; font-size: 12px;">{veg_pct:.1f}% of total</div>
+        <div class="ops-card" style="border-top: 3px solid #FF7F3B;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700; font-family: 'JetBrains Mono', monospace;">VEGETATION FIRE</span>
+                <span class="badge-veg" style="padding: 2px 7px; font-size: 10px;">{veg_pct:.1f}%</span>
+            </div>
+            <div class="orbitron-num" style="color: #FF7F3B; font-size: 26px; margin: 8px 0 4px 0;">{veg_count:,}</div>
+            <div style="color: #64748B; font-size: 11px;">Seasonal ephemeral biomass</div>
+            {render_segmented_bar(veg_pct, '#FF7F3B')}
         </div>
         """, unsafe_allow_html=True)
 
     with k4:
         st.markdown(f"""
-        <div class="kpi-card" style="border-top: 3px solid #46D6C8;">
-            <div style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">GROUPED-CV F1</div>
-            <div class="orbitron-num" style="color: #46D6C8; font-size: 24px; margin: 6px 0;">{hgb_grouped:.2f}</div>
-            <div style="color: #94A3B8; font-size: 12px;">HGB 5-fold (0.1°)</div>
+        <div class="ops-card" style="border-top: 3px solid #00F5A0;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700; font-family: 'JetBrains Mono', monospace;">GROUPED CV F1</span>
+                <span style="color: #00F5A0; font-size: 10px; font-weight: 700;">HGB</span>
+            </div>
+            <div class="orbitron-num" style="color: #FFFFFF; font-size: 26px; margin: 8px 0 4px 0;">{hgb_grouped:.2f}</div>
+            <div style="color: #00F5A0; font-size: 11px;">Spatial 5-Fold Validation</div>
+            {render_segmented_bar(hgb_grouped * 100, '#00F5A0')}
         </div>
         """, unsafe_allow_html=True)
 
     with k5:
         st.markdown(f"""
-        <div class="kpi-card" style="border-top: 3px solid rgba(255,255,255,0.4);">
-            <div style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">ABLATION F1</div>
-            <div class="orbitron-num" style="color: #E2E8F0; font-size: 24px; margin: 6px 0;">{hgb_ablation:.2f}</div>
-            <div style="color: #FF7F3B; font-size: 12px;">-0.21 drop w/o OSM</div>
+        <div class="ops-card" style="border-top: 3px solid #FF7F3B;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700; font-family: 'JetBrains Mono', monospace;">ABLATION GAP</span>
+                <span style="color: #FF7F3B; font-size: 10px; font-weight: 700;">-{f1_gap:.2f}</span>
+            </div>
+            <div class="orbitron-num" style="color: #FF7F3B; font-size: 26px; margin: 8px 0 4px 0;">{hgb_ablation:.2f}</div>
+            <div style="color: #94A3B8; font-size: 11px;">Drop without OSM dist</div>
+            {render_segmented_bar(hgb_ablation * 100, '#FF7F3B')}
         </div>
         """, unsafe_allow_html=True)
 
     st.write("")
 
-    # Map (left) + Top 5 Persistent Locations (right)
-    col_map, col_top5 = st.columns([7, 3])
+    # ─── Main Section: Interactive GIS Map + Critical Persistent Assets Panel ───
+    map_col, panel_col = st.columns([7, 3])
 
-    with col_map:
-        n_show = min(len(dff), MAX_MAP_PTS)
+    with map_col:
+        # Glass viewport container for map (Matching AtlanticX Radar)
         st.markdown(f"""
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span style="font-family: 'Exo 2', sans-serif; font-size: 16px; font-weight: 600;">Active Detection Footprint</span>
-            <span style="color: #94A3B8; font-size: 12px;">Showing <b>{n_show:,}</b> of <b>{len(dff):,}</b> filtered ({len(dff)/n_total*100:.1f}%)</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: 15px; color: #FFFFFF;">
+                    🛰️ REGIONAL GIS RADAR
+                </span>
+                <span class="telemetry-pill" style="padding: 2px 8px; font-size: 10px;">
+                    {len(dff):,} / {len(df):,} IN VIEW
+                </span>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <span style="font-size: 11px; color: #94A3B8; font-family: 'JetBrains Mono', monospace;">
+                    ESRI DARK / WORLD IMAGERY TOGGLE
+                </span>
+            </div>
         </div>
         """, unsafe_allow_html=True)
 
-        sample = dff.sample(n_show, random_state=42) if len(dff) > MAX_MAP_PTS else dff
+        # Build Folium Map
+        mean_lat = dff["latitude"].mean() if len(dff) > 0 else 23.5
+        mean_lon = dff["longitude"].mean() if len(dff) > 0 else 85.5
 
-        if len(sample) > 0:
-            ctr = [sample["latitude"].mean(), sample["longitude"].mean()]
-        else:
-            ctr = [23.0, 86.5]
-
-        # Dark Gray basemap default (Esri World Dark Gray)
         m = folium.Map(
-            location=ctr,
+            location=[mean_lat, mean_lon],
             zoom_start=7,
-            tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-            attr="Esri",
-            name="Esri Dark Gray"
+            tiles=None,
+            prefer_canvas=True,
         )
-        # Toggleable Satellite Layer
+
+        # Esri Dark Gray (Default base)
         folium.TileLayer(
-            tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-            attr="Esri",
-            name="Esri Satellite",
+            tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+            attr="Esri Dark Gray",
+            name="Dark Canvas (Default)",
+            control=True,
+            overlay=False,
         ).add_to(m)
 
+        # Esri World Imagery (Satellite)
+        folium.TileLayer(
+            tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            attr="Esri World Imagery",
+            name="Satellite Imagery",
+            control=True,
+            overlay=False,
+        ).add_to(m)
+
+        # OpenStreetMap
+        folium.TileLayer(
+            tiles="OpenStreetMap",
+            name="Standard Street Map",
+            control=True,
+            overlay=False,
+        ).add_to(m)
+
+        # Subsample for smooth client rendering
+        sample = dff.sample(min(len(dff), MAX_MAP_PTS), random_state=42) if len(dff) > 0 else dff
+
         for _, r in sample.iterrows():
-            c = COLORS.get(r["predicted_class"], "#999")
+            c = COLORS.get(r["predicted_class"], "#46D6C8")
             folium.CircleMarker(
                 location=[r["latitude"], r["longitude"]],
-                radius=3,
+                radius=3.5,
                 color=c,
                 fill=True,
                 fill_color=c,
                 fill_opacity=0.75,
-                weight=1,
-                popup=(
+                weight=0.8,
+                tooltip=(
                     f"<b>{CLASS_LABELS.get(r['predicted_class'], r['predicted_class'])}</b><br>"
-                    f"FRP: {r['frp']:.1f} MW<br>"
-                    f"Date: {r['acq_date'].date()}<br>"
-                    f"Day/Night: {r['daynight']}<br>"
-                    f"Dist to OSM: {r['dist_to_osm_km']:.2f} km<br>"
-                    f"Confidence: {r['confidence']}"
+                    f"Date: {r['acq_date'].strftime('%Y-%m-%d')} ({r['daynight']})<br>"
+                    f"FRP: {r['frp']:.1f} MW | Brightness: {r['bright_ti4']:.1f} K<br>"
+                    f"OSM Proximity: {r['dist_to_osm_km']:.2f} km"
                 ),
             ).add_to(m)
 
-        if len(sample) > 0:
-            m.fit_bounds([
-                [sample["latitude"].min(), sample["longitude"].min()],
-                [sample["latitude"].max(), sample["longitude"].max()],
-            ])
+        if len(dff) > 0:
+            sw = [float(dff["latitude"].min()), float(dff["longitude"].min())]
+            ne = [float(dff["latitude"].max()), float(dff["longitude"].max())]
+            m.fit_bounds([sw, ne], padding=[15, 15])
 
-        folium.LayerControl(collapsed=True).add_to(m)
+        folium.LayerControl(position="topright", collapsed=True).add_to(m)
 
-        # Glass Legend Overlay
-        m.get_root().html.add_child(folium.Element(
-            '<div style="position:fixed;bottom:25px;left:25px;z-index:9999;'
-            'background:rgba(4,7,10,0.90);padding:12px 16px;border-radius:12px;'
-            'border:1px solid rgba(255,255,255,0.14);font-size:12px;color:#FFFFFF;line-height:1.6;'
-            'box-shadow:0 8px 32px rgba(0,0,0,0.7);backdrop-filter:blur(8px);">'
-            '<b style="color:#FFFFFF;font-family:sans-serif;letter-spacing:0.5px;">PREDICTED CLASS</b><br>'
-            '<span style="color:#46D6C8;">●</span> Industrial<br>'
-            '<span style="color:#FFC46B;">●</span> Other Persistent<br>'
-            '<span style="color:#FF7F3B;">●</span> Vegetation Fire</div>'
-        ))
+        st_folium(m, height=620, width="stretch", returned_objects=[])
 
-        st_folium(m, width=None, height=650, returned_objects=[], key="overview_map")
-
-    with col_top5:
+    with panel_col:
+        # Critical Equipment / Persistent Hotspots Panel (Direct match to Image 3 "Critical Equipment Health")
         st.markdown("""
-        <div style="font-family: 'Exo 2', sans-serif; font-size: 16px; font-weight: 600; margin-bottom: 8px;">
-            Top 5 Persistent Sites
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div style="font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: 15px; color: #FFFFFF;">
+                🏭 CRITICAL PERSISTENT ASSETS
+            </div>
+            <span class="telemetry-pill" style="padding: 2px 8px; font-size: 10px; color: #00F5A0;">
+                TOP 5
+            </span>
         </div>
         """, unsafe_allow_html=True)
 
-        top20_df = load_top20()
-        top5 = top20_df.head(5)
-        lat_c = "Lat" if "Lat" in top20_df.columns else "lat_mean"
-        lon_c = "Lon" if "Lon" in top20_df.columns else "lon_mean"
+        # Prepare Top 5 with matching predictions
+        top5 = top20.head(5).copy()
+        top5["lat_r"] = top5["Lat"].round(2)
+        top5["lon_r"] = top5["Lon"].round(2)
 
-        for rank, row in top5.iterrows():
-            days_n = int(row.get("Detection days", 0))
-            dist_v = float(row.get("dist_to_osm_km", 0.0))
-            name_raw = row.get("nearest_osm_name")
-            facility_name = str(name_raw) if (pd.notna(name_raw) and str(name_raw).strip() != "") else "Unnamed facility"
+        pred_lookup = df.drop_duplicates(["lat_r", "lon_r"]).set_index(["lat_r", "lon_r"])["predicted_class"].to_dict()
 
-            dom_type = row.get("Dominant type", 2)
-            if dom_type == 0:
-                badge_html = '<span class="badge-veg">Vegetation</span>'
-            elif dist_v <= 2.0:
-                badge_html = '<span class="badge-industrial">Industrial</span>'
-            else:
-                badge_html = '<span class="badge-other">Other Persistent</span>'
+        for idx, row in top5.iterrows():
+            lat_r = round(row["Lat"], 2)
+            lon_r = round(row["Lon"], 2)
+            pred = pred_lookup.get((lat_r, lon_r), "other_persistent")
+            osm_name = row["nearest_osm_name"]
+            osm_display = osm_name if pd.notna(osm_name) and str(osm_name).strip() != "" else "Unnamed Facility"
+            tag_name = str(row["nearest_osm_tag"]) if pd.notna(row["nearest_osm_tag"]) else "industrial"
+
+            badge_html = (
+                f'<span class="badge-industrial">INDUSTRIAL</span>'
+                if pred == "industrial"
+                else f'<span class="badge-other">PERSISTENT NON-OSM</span>'
+            )
+            color_accent = "#00F5A0" if pred == "industrial" else "#FFC46B"
+            pct_days = (row["Detection days"] / 365.0) * 100
 
             st.markdown(f"""
-            <div class="top5-item">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <span style="font-weight: 700; font-size: 13px; color: #E2E8F0; font-family: 'Exo 2', sans-serif;">#{rank} · {row[lat_c]:.3f}°N, {row[lon_c]:.3f}°E</span>
+            <div class="asset-item" style="border-left: 3px solid {color_accent};">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <div style="font-weight: 700; font-size: 13px; color: #FFFFFF; font-family: 'Exo 2', sans-serif;">
+                            {osm_display[:28]}
+                        </div>
+                        <div style="color: #64748B; font-size: 11px; font-family: 'JetBrains Mono', monospace; margin-top: 2px;">
+                            {row['Lat']:.3f}°N, {row['Lon']:.3f}°E &nbsp;({tag_name})
+                        </div>
+                    </div>
                     {badge_html}
                 </div>
-                <div style="font-size: 12px; color: #94A3B8; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                    🏭 {facility_name}
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 11px;">
+                    <span style="color: #94A3B8;">Detection Days (2025)</span>
+                    <span class="orbitron-num" style="color: {color_accent}; font-weight: 700;">{int(row['Detection days'])} / 365</span>
                 </div>
-                <div style="display: flex; justify-content: space-between; font-size: 12px;">
-                    <span style="color: #46D6C8; font-weight: 600;">{days_n} detection days</span>
-                    <span style="color: #94A3B8;">{dist_v:.2f} km to OSM</span>
+                {render_segmented_bar(pct_days, color_accent, total_segments=10)}
+
+                <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: #94A3B8; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 6px;">
+                    <span>OSM Dist: <b style="color: #FFFFFF;">{row['dist_to_osm_km']:.2f} km</b></span>
+                    <span>Mean FRP: <b style="color: #FFFFFF;">{row['Mean FRP']:.1f} MW</b></span>
                 </div>
             </div>
             """, unsafe_allow_html=True)
 
-        st.caption("Ranked by distinct detection dates across 2025. Full 20 sites available in Summary tab.")
-
 
 # ═════════════════════════════════════════════════════════════════════
-#  TAB 2 — 3D VIEW (PYDECK PERSISTENCE PILLARS)
+#  TAB 2 — 3D PERSISTENCE RADAR (PYDECK)
 # ═════════════════════════════════════════════════════════════════════
 with tab_3d:
-    st.subheader("3D Cell Persistence Map")
-
-    col_3d_title, col_3d_tile = st.columns([3, 1])
-    with col_3d_title:
-        st.caption("Column height = number of days with detections in 2025")
-        st.markdown("""
-        <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 8px; font-size: 13px;">
-            <span style="color: #94A3B8; font-weight: 600;">Dominant Class:</span>
-            <span><span style="color:#46D6C8;">●</span> Industrial</span>
-            <span><span style="color:#FFC46B;">●</span> Other Persistent</span>
-            <span><span style="color:#FF7F3B;">●</span> Vegetation Fire</span>
+    st.markdown("""
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <div>
+            <h3 style="margin: 0; font-size: 20px;">🌐 3D Thermal Persistence Radar (0.01° Resolution)</h3>
+            <div style="color: #94A3B8; font-size: 13px; margin-top: 2px;">
+                Aggregated spatial persistence pillars rendered via Pydeck ColumnLayer.
+            </div>
         </div>
-        """, unsafe_allow_html=True)
-    with col_3d_tile:
-        basemap_choice = st.selectbox(
-            "Basemap Style",
-            ["Esri Dark Gray", "Esri Satellite"],
-            index=0,
-            label_visibility="collapsed",
+        <div class="telemetry-pill" style="border-color: rgba(0, 245, 160, 0.35);">
+            <span style="color: #00F5A0;">●</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px;">
+                Column height = number of days with detections in 2025
+            </span>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # Aggregate by 0.01 degree cells
+    agg = (
+        dff.groupby(["lat_r", "lon_r"])
+        .agg(
+            days_detected=("cell_n_dates", "max"),
+            mean_frp=("frp", "mean"),
+            dist_to_osm_km=("dist_to_osm_km", "first"),
+            dominant_class=("predicted_class", lambda s: s.mode().iloc[0] if len(s) else "vegetation_fire"),
+            n_events=("frp", "count"),
         )
+        .reset_index()
+    )
 
-    if len(dff) == 0:
-        st.warning("No detections match the current filter selection.")
-    else:
-        # Fast aggregation into 0.01 degree cells (~1.1 km)
-        class_counts = (
-            dff.groupby(["lat_r", "lon_r", "predicted_class"])
-            .size()
-            .reset_index(name="count")
-        )
-        dom_class = class_counts.sort_values("count", ascending=False).drop_duplicates(["lat_r", "lon_r"])
+    agg["color"] = agg["dominant_class"].map(lambda c: PYDECK_COLORS.get(c, [0, 245, 160, 220]))
+    agg["elevation"] = agg["days_detected"] * 350.0  # Meter scale for 3D extrusion
 
-        cell_stats = (
-            dff.groupby(["lat_r", "lon_r"])
-            .agg(
-                lat=("latitude", "mean"),
-                lon=("longitude", "mean"),
-                days_detected=("cell_n_dates", "first"),
-                mean_frp=("frp", "mean"),
-                dist_to_osm=("dist_to_osm_km", "first"),
-            )
-            .reset_index()
-        )
+    view_state = pdk.ViewState(
+        latitude=float(agg["lat_r"].mean()) if len(agg) else 23.5,
+        longitude=float(agg["lon_r"].mean()) if len(agg) else 85.5,
+        zoom=7.2,
+        pitch=52,
+        bearing=15,
+    )
 
-        df_3d = pd.merge(
-            cell_stats,
-            dom_class[["lat_r", "lon_r", "predicted_class"]],
-            on=["lat_r", "lon_r"],
-        )
+    column_layer = pdk.Layer(
+        "ColumnLayer",
+        data=agg,
+        get_position=["lon_r", "lat_r"],
+        get_elevation="elevation",
+        elevation_scale=1,
+        radius=550,
+        get_fill_color="color",
+        pickable=True,
+        auto_highlight=True,
+    )
 
-        # Style columns for Pydeck
-        df_3d["color"] = df_3d["predicted_class"].map(PYDECK_COLORS)
-        df_3d["class_label"] = df_3d["predicted_class"].map(CLASS_LABELS)
-        df_3d["lat_str"] = df_3d["lat"].round(4).astype(str)
-        df_3d["lon_str"] = df_3d["lon"].round(4).astype(str)
-        df_3d["mean_frp_str"] = df_3d["mean_frp"].round(1).astype(str)
-        df_3d["dist_osm_str"] = df_3d["dist_to_osm"].round(2).astype(str)
+    deck = pdk.Deck(
+        layers=[column_layer],
+        initial_view_state=view_state,
+        map_style="https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+        tooltip={
+            "html": (
+                "<div style='font-family:Outfit,sans-serif; font-size:12px; color:#fff; background:#0B131E; padding:8px 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.15);'>"
+                "<b>Class:</b> {dominant_class}<br/>"
+                "<b>Location:</b> {lat_r}°N, {lon_r}°E<br/>"
+                "<b>Active Days in 2025:</b> {days_detected}<br/>"
+                "<b>Mean FRP:</b> {mean_frp:.1f} MW<br/>"
+                "<b>OSM Distance:</b> {dist_to_osm_km:.2f} km"
+                "</div>"
+            ),
+            "style": {"zIndex": "1000"},
+        },
+    )
 
-        st.markdown(
-            f"Aggregated into **{len(df_3d):,}** spatial cells (0.01° grid, ~1.1 km resolution). "
-            f"Rotate with `Ctrl + Drag` or right-click to view 3D column perspective."
-        )
-
-        tile_url = (
-            "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-            if basemap_choice == "Esri Dark Gray"
-            else "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-        )
-
-        tile_layer = pdk.Layer(
-            "TileLayer",
-            data=tile_url,
-            min_zoom=0,
-            max_zoom=19,
-            tile_size=256,
-        )
-
-        column_layer = pdk.Layer(
-            "ColumnLayer",
-            data=df_3d,
-            get_position=["lon", "lat"],
-            get_elevation="days_detected",
-            elevation_scale=80,
-            radius=450,
-            get_fill_color="color",
-            pickable=True,
-            auto_highlight=True,
-            extruded=True,
-        )
-
-        center_lat = float(df_3d["lat"].mean())
-        center_lon = float(df_3d["lon"].mean())
-
-        view_state = pdk.ViewState(
-            latitude=center_lat,
-            longitude=center_lon,
-            zoom=7.5,
-            pitch=50,
-            bearing=15,
-        )
-
-        deck = pdk.Deck(
-            layers=[tile_layer, column_layer],
-            initial_view_state=view_state,
-            map_style=None,
-            tooltip={
-                "html": """
-                <div style="font-family: sans-serif; line-height: 1.5;">
-                    <b style="font-size: 14px; color: #46D6C8;">{class_label}</b><br/>
-                    <b>Location:</b> {lat_str}°N, {lon_str}°E<br/>
-                    <b>Days Detected:</b> {days_detected}<br/>
-                    <b>Mean FRP:</b> {mean_frp_str} MW<br/>
-                    <b>Dist to OSM:</b> {dist_osm_str} km
-                </div>
-                """,
-                "style": {
-                    "backgroundColor": "rgba(4, 7, 10, 0.95)",
-                    "color": "#FFFFFF",
-                    "fontSize": "12px",
-                    "padding": "12px 16px",
-                    "borderRadius": "10px",
-                    "border": "1px solid rgba(255, 255, 255, 0.14)",
-                    "boxShadow": "0 8px 32px rgba(0, 0, 0, 0.7)",
-                },
-            },
-        )
-
-        st.pydeck_chart(deck, width="stretch", height=650)
+    st.pydeck_chart(deck, width="stretch", height=650)
 
 
 # ═════════════════════════════════════════════════════════════════════
-#  TAB 3 — DATA SUMMARY
+#  TAB 3 — HOTSPOT INVENTORY & CLUSTERS
 # ═════════════════════════════════════════════════════════════════════
 with tab_summary:
-    st.subheader("Source Classification Breakdown")
+    st.markdown("### 📊 Corridor Hotspot Inventory & Persistent Clusters")
+    st.caption("Distribution of satellite detections across classes, alongside top-20 persistent emitters.")
 
-    sum_col1, sum_col2 = st.columns([1, 1])
+    sum_col1, sum_col2 = st.columns([4, 6])
 
     with sum_col1:
-        # Plotly Donut Chart with glassmorphic dark background
-        counts_summary = df["predicted_class"].value_counts()
+        st.markdown("#### Class Distribution (Donut)")
+        # Plotly donut in exact design palette
         fig_donut = go.Figure(
             data=[
                 go.Pie(
-                    labels=[CLASS_LABELS.get(c, c) for c in counts_summary.index],
-                    values=counts_summary.values,
-                    hole=0.6,
-                    marker=dict(colors=[COLORS[c] for c in counts_summary.index]),
-                    textinfo="label+percent",
-                    hoverinfo="label+value+percent",
-                    textfont=dict(size=13, color="#FFFFFF", family="Outfit"),
+                    labels=[CLASS_LABELS.get(c, c) for c in counts.index],
+                    values=counts.values,
+                    hole=0.68,
+                    marker=dict(
+                        colors=[COLORS.get(c, "#00F5A0") for c in counts.index],
+                        line=dict(color="#04070A", width=2.5),
+                    ),
+                    textinfo="percent+label",
+                    textfont=dict(size=12, color="#E2E8F0", family="Outfit"),
                 )
             ]
         )
         fig_donut.update_layout(
-            showlegend=True,
-            legend=dict(orientation="h", yanchor="bottom", y=-0.15, xanchor="center", x=0.5, font=dict(color="#E2E8F0")),
+            showlegend=False,
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
             font=dict(color="#E2E8F0", family="Outfit"),
             margin=dict(t=10, b=10, l=10, r=10),
-            height=360,
+            height=320,
+            annotations=[
+                dict(
+                    text=f"<b>{n_total:,}</b><br><span style='font-size:11px; color:#94A3B8;'>DETECTIONS</span>",
+                    x=0.5, y=0.5,
+                    font_size=17,
+                    font_family="Orbitron",
+                    font_color="#FFFFFF",
+                    showarrow=False,
+                )
+            ],
         )
         st.plotly_chart(fig_donut, width="stretch")
 
     with sum_col2:
-        st.markdown("#### Class Share Analysis")
-        for cls_name, color_hex in COLORS.items():
-            cnt = counts.get(cls_name, 0)
-            pct = (cnt / n_total) * 100
-            st.markdown(f"""
-            <div style="background: rgba(255,255,255,0.03); border-left: 4px solid {color_hex}; padding: 10px 16px; border-radius: 8px; margin-bottom: 10px;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <span style="font-weight: 600; color: #FFFFFF;">{CLASS_LABELS[cls_name]}</span>
-                    <span class="orbitron-num" style="color: {color_hex}; font-size: 18px;">{cnt:,}</span>
-                </div>
-                <div style="color: #94A3B8; font-size: 12px; margin-top: 2px;">{pct:.2f}% of regional detections</div>
-            </div>
-            """, unsafe_allow_html=True)
-
-    st.divider()
-    st.subheader("Top 20 Most Persistent Industrial & Static Locations")
-    st.caption("Ranked by distinct acquisition dates across 2025.")
-
-    top20_full = load_top20()
-    show_cols = [
-        c for c in [
-            "Lat", "Lon", "Detection days", "Total detections",
-            "Dominant type", "Mean FRP", "Max FRP",
-            "dist_to_osm_km", "nearest_osm_name", "nearest_osm_tag",
-        ]
-        if c in top20_full.columns
-    ]
-
-    t20_c1, t20_c2 = st.columns([3, 2])
-
-    with t20_c1:
-        st.dataframe(
-            top20_full[show_cols],
-            column_config={
-                "Lat": st.column_config.NumberColumn(format="%.4f"),
-                "Lon": st.column_config.NumberColumn(format="%.4f"),
-                "Mean FRP": st.column_config.NumberColumn(format="%.1f MW"),
-                "Max FRP": st.column_config.NumberColumn(format="%.1f MW"),
-                "dist_to_osm_km": st.column_config.NumberColumn(format="%.3f km", label="Dist to OSM"),
-                "Detection days": st.column_config.NumberColumn(format="%d"),
-                "Total detections": st.column_config.NumberColumn(format="%d"),
-            },
-            width="stretch",
-            height=430,
-        )
-
-    with t20_c2:
-        st.markdown("**Top 20 Sites Spatial Cluster Map**")
-        lat_col = "Lat" if "Lat" in top20_full.columns else "lat_mean"
-        lon_col = "Lon" if "Lon" in top20_full.columns else "lon_mean"
-
+        st.markdown("#### Cluster Map (Top 20 Persistent Locations)")
         m_top20 = folium.Map(
-            location=[top20_full[lat_col].mean(), top20_full[lon_col].mean()],
-            zoom_start=8,
+            location=[top20["Lat"].mean(), top20["Lon"].mean()],
+            zoom_start=7,
             tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-            attr="Esri",
-            name="Esri Dark Gray"
+            attr="Esri Dark Gray",
         )
-        folium.TileLayer(
-            tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-            attr="Esri",
-            name="Esri Satellite",
-        ).add_to(m_top20)
-
-        for rank_num, row in top20_full.iterrows():
-            dtype_val = row.get("Dominant type", 2)
-            dist_val = float(row.get("dist_to_osm_km", 0.0))
-            if dtype_val == 0:
-                c_mk = COLORS["vegetation_fire"]
-                tname = "Vegetation Fire"
-            elif dist_val <= 2.0:
-                c_mk = COLORS["industrial"]
-                tname = "Industrial"
-            else:
-                c_mk = COLORS["other_persistent"]
-                tname = "Other Persistent"
-
+        for _, row in top20.iterrows():
+            c = "#00F5A0" if row["dist_to_osm_km"] <= 2.0 else "#FFC46B"
             folium.CircleMarker(
-                location=[row[lat_col], row[lon_col]],
-                radius=7,
-                color=c_mk,
+                location=[row["Lat"], row["Lon"]],
+                radius=6,
+                color=c,
                 fill=True,
-                fill_color=c_mk,
+                fill_color=c,
                 fill_opacity=0.85,
-                weight=2,
-                popup=folium.Popup(
-                    f"<b>Rank #{rank_num} — {tname}</b><br>"
-                    f"Lat: {row[lat_col]:.4f}, Lon: {row[lon_col]:.4f}<br>"
-                    f"Detection days: {row.get('Detection days', 'N/A')}<br>"
-                    f"Mean FRP: {row.get('Mean FRP', 'N/A')} MW<br>"
-                    f"Dist to OSM: {dist_val:.2f} km<br>"
-                    f"Nearest OSM: {row.get('nearest_osm_name', 'N/A')}",
-                    max_width=250,
+                tooltip=(
+                    f"<b>{row['nearest_osm_name']}</b><br>"
+                    f"Days detected: {row['Detection days']}<br>"
+                    f"Distance to OSM: {row['dist_to_osm_km']:.2f} km"
                 ),
-                tooltip=f"Rank #{rank_num}: {tname} ({row.get('Detection days', '')} days)",
             ).add_to(m_top20)
+        st_folium(m_top20, height=320, width="stretch", returned_objects=[])
 
-        m_top20.fit_bounds([
-            [top20_full[lat_col].min(), top20_full[lon_col].min()],
-            [top20_full[lat_col].max(), top20_full[lon_col].max()],
-        ])
-        folium.LayerControl(collapsed=True).add_to(m_top20)
-        st_folium(m_top20, width=None, height=400, returned_objects=[], key="map_top20_summary")
+    st.write("")
+    st.markdown("#### Top 20 Persistent Emitter Locations")
+    display_top20 = top20.copy()
+    display_top20["Lat"] = display_top20["Lat"].round(4)
+    display_top20["Lon"] = display_top20["Lon"].round(4)
+    display_top20["dist_to_osm_km"] = display_top20["dist_to_osm_km"].round(2)
+    display_top20["Mean FRP"] = display_top20["Mean FRP"].round(1)
+    st.dataframe(display_top20, width="stretch", hide_index=True)
 
 
 # ═════════════════════════════════════════════════════════════════════
-#  TAB 4 — MODEL EVALUATION
+#  TAB 4 — MODEL DIAGNOSTICS & EVALUATION
 # ═════════════════════════════════════════════════════════════════════
 with tab_eval:
-    st.subheader("Model Evaluation & Spatial Cross-Validation")
+    st.markdown("### 🤖 Model Diagnostics & Grouped Spatial Validation")
+    st.caption("Leak-free cross-validation and feature ablation on 0.1° blocks.")
 
-    # Dynamic metrics read from outputs/07_summary.csv
-    try:
-        hgb_grouped = summary.loc[
-            (summary["experiment"] == "grouped_cv") & (summary["model"] == "HGB"), "macro_f1"
-        ].values[0]
-        hgb_ablation = summary.loc[
-            (summary["experiment"] == "grouped_cv_ablation") & (summary["model"] == "HGB"), "macro_f1"
-        ].values[0]
-        f1_gap = hgb_grouped - hgb_ablation
-    except Exception:
-        hgb_grouped = 0.8626
-        hgb_ablation = 0.6541
-        f1_gap = 0.2085
-
+    # High-level metric cards
     ev_c1, ev_c2, ev_c3 = st.columns(3)
     with ev_c1:
         st.markdown(f"""
-        <div class="kpi-card" style="border-top: 3px solid #46D6C8;">
-            <div style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700;">GROUPED-CV MACRO F1 (HGB)</div>
-            <div class="orbitron-num" style="color: #46D6C8; font-size: 26px; margin: 6px 0;">{hgb_grouped:.2f}</div>
-            <div style="color: #94A3B8; font-size: 12px;">5-fold GroupKFold on 0.1° spatial blocks</div>
+        <div class="ops-card" style="border-top: 3px solid #00F5A0;">
+            <div style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700; font-family: 'JetBrains Mono', monospace;">GROUPED CV MACRO F1 (HGB)</div>
+            <div class="orbitron-num" style="color: #00F5A0; font-size: 26px; margin: 6px 0;">{hgb_grouped:.4f}</div>
+            <div style="color: #94A3B8; font-size: 12px;">5-Fold on 0.1° Spatial Blocks</div>
         </div>
         """, unsafe_allow_html=True)
     with ev_c2:
         st.markdown(f"""
-        <div class="kpi-card" style="border-top: 3px solid #FF7F3B;">
-            <div style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700;">ABLATION MACRO F1</div>
-            <div class="orbitron-num" style="color: #E2E8F0; font-size: 26px; margin: 6px 0;">{hgb_ablation:.2f}</div>
+        <div class="ops-card" style="border-top: 3px solid #FF7F3B;">
+            <div style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700; font-family: 'JetBrains Mono', monospace;">ABLATION MACRO F1 (NO DISTANCE)</div>
+            <div class="orbitron-num" style="color: #FF7F3B; font-size: 26px; margin: 6px 0;">{hgb_ablation:.4f}</div>
             <div style="color: #FF7F3B; font-size: 12px;">-{f1_gap:.2f} drop without dist_to_osm_km</div>
         </div>
         """, unsafe_allow_html=True)
     with ev_c3:
         st.markdown("""
-        <div class="kpi-card" style="border-top: 3px solid #FFC46B;">
-            <div style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700;">OTHER PERSISTENT F1 IMPACT</div>
-            <div class="orbitron-num" style="color: #FFC46B; font-size: 26px; margin: 6px 0;">0.27</div>
+        <div class="ops-card" style="border-top: 3px solid #FFC46B;">
+            <div style="color: #94A3B8; font-size: 11px; text-transform: uppercase; font-weight: 700; font-family: 'JetBrains Mono', monospace;">OTHER PERSISTENT F1 IMPACT</div>
+            <div class="orbitron-num" style="color: #FFC46B; font-size: 26px; margin: 6px 0;">0.2683</div>
             <div style="color: #FF7F3B; font-size: 12px;">-0.53 drop without distance feature</div>
         </div>
         """, unsafe_allow_html=True)
@@ -865,30 +995,30 @@ with tab_eval:
 
 
 # ═════════════════════════════════════════════════════════════════════
-#  TAB 5 — SINGLE-POINT PREDICTION
+#  TAB 5 — POINT TELEMETRY INFERENCE (PREDICT)
 # ═════════════════════════════════════════════════════════════════════
 with tab_predict:
-    st.subheader("🔍 Classify a Single Telemetry Detection")
-    st.caption("Choose a preset scenario below or manually calibrate parameters, then evaluate.")
+    st.subheader("🔍 Single-Point Telemetry Inference Engine")
+    st.caption("Calibrate satellite sensor parameters or select an operational scenario preset to test classification.")
 
     # Initialize session state with default preset if needed
     for feat, val in PRESETS["Industrial"].items():
         if f"pred_{feat}" not in st.session_state:
             st.session_state[f"pred_{feat}"] = val
 
-    # Preset Buttons
+    # Preset Quick-Select Buttons
     col_p1, col_p2, col_p3 = st.columns(3)
-    if col_p1.button("🏭 Industrial Example", width="stretch"):
+    if col_p1.button("🏭 Industrial Facility Preset", width="stretch"):
         for k, v in PRESETS["Industrial"].items():
             st.session_state[f"pred_{k}"] = v
         st.rerun()
 
-    if col_p2.button("🌿 Vegetation Example", width="stretch"):
+    if col_p2.button("🌿 Vegetation Fire Preset", width="stretch"):
         for k, v in PRESETS["Vegetation"].items():
             st.session_state[f"pred_{k}"] = v
         st.rerun()
 
-    if col_p3.button("🔥 Other Persistent Example", width="stretch"):
+    if col_p3.button("🔥 Coal Seam (Jharia) Preset", width="stretch"):
         for k, v in PRESETS["Other Persistent"].items():
             st.session_state[f"pred_{k}"] = v
         st.rerun()
@@ -905,7 +1035,7 @@ with tab_predict:
                     key=f"pred_{feat}",
                     format="%.4f"
                 )
-        submitted = st.form_submit_button("Classify Detection", width="stretch")
+        submitted = st.form_submit_button("Run Classification Inference", width="stretch")
 
     if submitted:
         x = pd.DataFrame([[vals[f] for f in FEATURES]], columns=FEATURES)
@@ -917,13 +1047,13 @@ with tab_predict:
         badge_class = "badge-industrial" if pred_name == "industrial" else ("badge-other" if pred_name == "other_persistent" else "badge-veg")
 
         st.markdown(f"""
-        <div class="glass-panel" style="border-left: 6px solid {pred_color}; margin: 18px 0; padding: 18px 24px;">
-            <div style="color: #94A3B8; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">INFERENCE RESULT</div>
-            <div style="display: flex; align-items: center; gap: 14px; margin-top: 6px;">
-                <span class="orbitron-num" style="color: #FFFFFF; font-size: 26px;">
+        <div class="ops-glass" style="border-left: 6px solid {pred_color}; margin: 20px 0; padding: 20px 26px;">
+            <div style="color: #94A3B8; font-size: 11px; font-weight: 700; text-transform: uppercase; font-family: 'JetBrains Mono', monospace;">INFERENCE DIAGNOSIS RESULT</div>
+            <div style="display: flex; align-items: center; gap: 16px; margin-top: 8px;">
+                <span class="orbitron-num" style="color: #FFFFFF; font-size: 28px;">
                     {CLASS_LABELS[pred_name]}
                 </span>
-                <span class="{badge_class}" style="font-size: 13px; padding: 4px 12px;">{pred_name.upper()}</span>
+                <span class="{badge_class}" style="font-size: 13px; padding: 5px 14px;">{pred_name.upper()}</span>
             </div>
         </div>
         """, unsafe_allow_html=True)
@@ -943,7 +1073,7 @@ with tab_predict:
             ]
         )
         fig_prob.update_layout(
-            yaxis=dict(range=[0, 1], tickformat=".0%", title="Confidence Probability", gridcolor="rgba(255,255,255,0.06)"),
+            yaxis=dict(range=[0, 1], tickformat=".0%", title="Confidence Probability", gridcolor="rgba(255,255,255,0.08)"),
             xaxis=dict(title="Source Classification"),
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
@@ -955,18 +1085,18 @@ with tab_predict:
 
 
 # ═════════════════════════════════════════════════════════════════════
-#  TAB 6 — DOWNLOAD DATASET
+#  TAB 6 — TELEMETRY EXPORT
 # ═════════════════════════════════════════════════════════════════════
 with tab_download:
     st.subheader("📥 Export Classified Telemetry Dataset")
     st.markdown(f"""
-    <div class="glass-panel" style="margin-bottom: 18px;">
-        <h4 style="margin-top: 0;">Full Regional Dataset (2025)</h4>
+    <div class="ops-glass" style="margin-bottom: 20px;">
+        <h4 style="margin-top: 0; font-size: 18px;">Full Regional Telemetry (2025 Cycle)</h4>
         <p style="color: #94A3B8; font-size: 14px;">
             Export the complete enriched satellite detection dataset with model predictions, OSM proximity metrics,
-            and temporal persistence statistics.
+            and temporal persistence statistics for downstream GIS integration.
         </p>
-        <div style="display: flex; gap: 20px; font-family: 'Orbitron', monospace; font-size: 13px; color: #46D6C8; margin-top: 10px;">
+        <div style="display: flex; gap: 24px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #00F5A0; margin-top: 12px;">
             <span>RECORDS: {len(df):,}</span>
             <span>COLUMNS: {len(df.columns)}</span>
             <span>FORMAT: CSV</span>
@@ -993,7 +1123,7 @@ with tab_download:
 # ─── Small Footer ────────────────────────────────────────────────────
 st.divider()
 st.markdown("""
-<div style="text-align: center; color: #64748B; font-size: 12px; padding: 12px 0;">
+<div style="text-align: center; color: #64748B; font-size: 12px; padding: 12px 0; font-family: 'JetBrains Mono', monospace;">
     Rule-based labels (type + 2 km OSM centroid distance), not independent ground truth
 </div>
 """, unsafe_allow_html=True)
