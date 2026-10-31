@@ -443,13 +443,14 @@ if page == "📊 Reports Overview":
             height=280,
             xaxis=dict(
                 showgrid=False,
+                showline=True,
                 linecolor="#E2E8F0",
                 tickfont=dict(color="#64748B"),
             ),
             yaxis=dict(
                 showgrid=True,
                 gridcolor="#F1F5F9",
-                linecolor="transparent",
+                showline=False,
                 tickformat=",",
             ),
             legend=dict(
@@ -610,8 +611,8 @@ if page == "📊 Reports Overview":
             font=dict(family="Plus Jakarta Sans", color="#94A3B8", size=10),
             margin=dict(t=5, b=5, l=5, r=5),
             height=160,
-            xaxis=dict(showgrid=False, linecolor="#E2E8F0"),
-            yaxis=dict(showgrid=True, gridcolor="#F8FAFC", linecolor="transparent", range=[0.5, 1.0]),
+            xaxis=dict(showgrid=False, showline=True, linecolor="#E2E8F0"),
+            yaxis=dict(showgrid=True, gridcolor="#F8FAFC", showline=False, range=[0.5, 1.0]),
         )
         st.plotly_chart(fig_curve, width="stretch")
 
