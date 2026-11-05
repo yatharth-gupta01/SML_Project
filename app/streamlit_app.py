@@ -466,7 +466,7 @@ if page == "📊 Reports Overview":
         st.markdown("</div>", unsafe_allow_html=True)
 
     with r1_col2:
-        st.markdown(f"""
+        st.html(f"""
         <div class="saas-card" style="height: 100%;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                 <span style="font-size: 16px; font-weight: 700; color: #0F172A;">Telemetry Volume</span>
@@ -481,7 +481,6 @@ if page == "📊 Reports Overview":
                 <span class="badge-pill badge-amber">● Other: {other_count:,}</span>
                 <span class="badge-pill badge-coral">● Vegetation: {veg_count:,}</span>
             </div>
-
             <div style="border-top: 1px solid #F1F5F9; padding-top: 14px;">
                 <div style="font-size: 11px; font-weight: 700; color: #94A3B8; text-transform: uppercase; margin-bottom: 10px;">
                     CORRIDOR ACTIVITY BREAKDOWN
@@ -500,7 +499,7 @@ if page == "📊 Reports Overview":
                 </div>
             </div>
         </div>
-        """, unsafe_allow_html=True)
+        """)
 
     # ─── ROW 2: Class Donut (Left), Validation Performance (Center), Top Facility Proximity (Right)
     r2_col1, r2_col2, r2_col3 = st.columns([33, 34, 33])
@@ -547,7 +546,7 @@ if page == "📊 Reports Overview":
         )
         st.plotly_chart(fig_donut, width="stretch")
 
-        st.markdown(f"""
+        st.html(f"""
             <div style="font-size: 12px; margin-top: 6px;">
                 <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
                     <span><span style="color: #8B5CF6;">●</span> Industrial</span>
@@ -566,7 +565,7 @@ if page == "📊 Reports Overview":
                 💡 Persistent sources account for <b>{(ind_pct+other_pct):.1f}%</b> of total detections.
             </div>
         </div>
-        """, unsafe_allow_html=True)
+        """)
 
     with r2_col2:
         st.markdown(f"""
@@ -616,7 +615,7 @@ if page == "📊 Reports Overview":
         )
         st.plotly_chart(fig_curve, width="stretch")
 
-        st.markdown(f"""
+        st.html(f"""
             <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 10px;">
                 <div>
                     <div style="font-size: 24px; font-weight: 800; color: #0F172A;">{hgb_grouped:.4f}</div>
@@ -628,7 +627,7 @@ if page == "📊 Reports Overview":
                 </span>
             </div>
         </div>
-        """, unsafe_allow_html=True)
+        """)
 
     with r2_col3:
         st.markdown("""
